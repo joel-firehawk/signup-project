@@ -43,7 +43,7 @@ app.get('/users', async (req, res) => {
 
 // Register new user
 app.post('/users', async (req, res) => {
-    const { email, password } = req.body;
+    const { email, name, password } = req.body;
 
     if (!email || !password) {
         return res.status(400).send({
@@ -54,7 +54,7 @@ app.post('/users', async (req, res) => {
 
     try {
         const hashedPassword = await bcrypt.hash(password, 10);
-        const user = { email, password: hashedPassword };
+        const user = { email, name, password: hashedPassword };
 
         const existingUser = await db.collection('users')
             .where('email', '==', email)
@@ -72,7 +72,7 @@ app.post('/users', async (req, res) => {
         res.status(201).send({
             success: true,
             message: 'User added',
-            data: { email } // don't send back password
+            data: { email, name } // don't send back password
         });
     } catch (error) {
         res.status(500).send({
@@ -132,6 +132,7 @@ app.post('/users/login', async (req, res) => {
     }
 });
 
+// Get user by ID
 app.get('/users/:id', async (req, res) => {
     try {
         const id = req.params.id;
@@ -163,6 +164,36 @@ app.get('/users/:id', async (req, res) => {
     }
 });
 
+// Update user info
+app.put('/users/put/:id', async (req, res) => {
+    try {
+        const id = req.params.id;
+        const updateData = req.body;
+
+        const userRef = db.collection('users').doc(id);
+        const userDoc = await userRef.get();
+
+        if (!userDoc.exists) {
+            return res.status(404).send({
+                success: false,
+                message: 'No user found'
+            });
+        }
+        console.log(updateData);
+        await userRef.update(updateData);
+
+        res.status(200).send({
+            success: true,
+            message: "User Updated"
+        });
+
+    } catch (error) {
+        return res.status(500).send({
+            success: false,
+            message: error?.message
+        });
+    }
+})
 
 // Start server
 app.listen(3000, () => {
